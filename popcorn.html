@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071b35">
+  <title>Google Doodle Popcorn - Cool Site</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    :root{color-scheme:dark;--ink:#eef7ff;--muted:#a9bfd5;--line:rgba(160,205,255,.2);--panel:rgba(9,25,48,.94);--blue:#43b9ff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#173f69,#071326 62%);color:var(--ink);font-family:Arial,sans-serif}
+    nav{background:#071326;border-bottom:1px solid var(--line)}.page{max-width:1050px;margin:32px auto;padding:24px}
+    .panel{padding:clamp(20px,4vw,36px);background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 60px #0005;text-align:center}
+    h1{margin:6px 0 10px}.intro{color:var(--muted);line-height:1.6}.frame-wrap{overflow:hidden;margin:26px auto 18px;max-width:900px;border:1px solid var(--line);border-radius:14px;background:#050b14;box-shadow:0 12px 36px #0006}
+    iframe{display:block;width:100%;height:min(68vh,650px);min-height:430px;border:0;background:#050b14}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+    .button{display:inline-block;border:1px solid #54baff66;border-radius:9px;padding:11px 17px;color:#fff;background:#123d68;text-decoration:none;font-weight:700}.button:hover{background:#18548d}.note{font-size:.92rem;color:var(--muted);line-height:1.5}
+    @media(max-width:600px){.page{margin:16px auto;padding:12px}.panel{padding:20px 14px}iframe{height:65vh;min-height:360px}}
+  </style>
+</head>
+<body>
+  <nav><ul><li><a href="index.html">Home</a></li><li><a href="games.html">Games</a></li></ul></nav>
+  <main class="page"><section class="panel">
+    <h1>🍿 Google Doodle Popcorn</h1>
+    <p class="intro">Play the Google Doodle Popcorn game here. If the Doodle can't be displayed inside this page, open it directly in a new tab.</p>
+    <div class="frame-wrap">
+      <iframe src="https://doodles.google/doodle/popcorn/" title="Google Doodle Popcorn game" loading="lazy" allow="fullscreen; gamepad" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="note">Some sites prevent their games from being embedded. The direct-play button is available as a fallback.</p>
+    <div class="actions"><a class="button" href="https://doodles.google/doodle/popcorn/" target="_blank" rel="noopener noreferrer">Open Popcorn Doodle ↗</a><a class="button" href="games.html">← Back to Games</a></div>
+  </section></main>
+</body>
+</html>
