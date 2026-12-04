@@ -6,42 +6,35 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#070b1c;color:#f5f7ff;font:16px Arial,sans-serif;display:flex;justify-content:center;padding:18px}.game{text-align:center;width:min(760px,100%)}h1{margin:4px 0 10px}.score{margin:8px 0 12px;color:#dbeafe}.board{display:block;width:min(100%,456px);height:auto;margin:0 auto;border:3px solid #263d9e;border-radius:8px;background:#030613;image-rendering:pixelated;touch-action:none}.help{color:#aab8d5;font-size:.92rem;line-height:1.5}.buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px}.buttons button,.start-button{border:1px solid #6382ff;border-radius:8px;padding:10px 16px;background:#182b70;color:#fff;font-weight:bold;cursor:pointer}.status{min-height:1.4em;color:#ffe9ad}.overlay{position:fixed;inset:0;background:#030613eF;display:grid;place-items:center;padding:20px;z-index:2}.dialog{width:min(490px,100%);background:#101a37;border:1px solid #526ce7;border-radius:16px;padding:24px;box-shadow:0 20px 70px #000b}.dialog h2{margin-top:0}.overlay.hidden{display:none}
 </style>
 </head>
-<body><main class="game"><h1>🟡 Pac-Man Maze Run</h1><div class="score">Level: <b id="level">1</b> · Dots left: <b id="dots">0</b> · Score: <b id="score">0</b> · Lives: <b id="lives">3</b></div><canvas id="maze" class="board" width="456" height="360" aria-label="Pac-Man maze game"></canvas><div class="buttons"><button id="restart">Restart level</button><button id="new-game">New game</button></div><p class="help">Move with arrow keys or WASD. Eat a power pellet to turn the tables. Swipe on the maze to steer on touchscreens.</p><p class="status" id="status" aria-live="polite">Press a direction to begin!</p></main>
+<body><main class="game"><h1>🟡 Pac-Man Maze Run</h1><div class="score">Level: <b id="level">1</b> · Dots left: <b id="dots">0</b> · Score: <b id="score">0</b> · Lives: <b id="lives">3</b></div><canvas id="maze" class="board" width="456" height="360" aria-label="Pac-Man maze game"></canvas><div class="buttons"><button id="restart">Restart level</button><button id="new-game">New game</button></div><p class="help">Move with arrow keys or WASD. Eat dots and avoid the ghosts. Swipe on the maze to steer on touchscreens.</p><p class="status" id="status" aria-live="polite">Press a direction to begin!</p></main>
 <script>
 (()=>{
 const W=19,H=15,T=24,canvas=document.getElementById('maze'),ctx=canvas.getContext('2d');
 const rows=['###################','#........#........#','#.###.##.#.##.###.#','#.................#','###.##.#####.##.###','#........#........#','#.###.##.#.##.###.#',' ................. ','#.###.##.#.##.###.#','#........#........#','###.##.#####.##.###','#.................#','#.###.##.#.##.###.#','#........#........#','###################'];
 const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}},reverse={up:'down',down:'up',left:'right',right:'left'};
 const ghostInfo=[{x:9,y:7,color:'#ff5964'},{x:8,y:7,color:'#ff91ce'},{x:10,y:7,color:'#6ee7f5'},{x:9,y:6,color:'#ffb34f'}];
-let map,pellets,player,ghosts,score=0,lives=3,level=1,power=0,playing=false,over=false,last=0,raf=0,swipe=null;
+let map,pellets,player,ghosts,score=0,lives=3,level=1,power=0,playing=true,over=false,last=0,raf=0,swipe=null;
 const $=id=>document.getElementById(id);
 function wall(x,y){if(y<0||y>=H)return true;if(y===7&&(x<0||x>=W))return false;if(x<0||x>=W)return true;return map[y][x]==='#'}
-function resetLevel(){if(raf)cancelAnimationFrame(raf);map=rows.map(r=>r.padEnd(W,'#').slice(0,W));pellets=map.map(r=>[...r].map(c=>c==='.'?1:0));player={x:1.5,y:1,dir:'left',want:'left'};ghosts=ghostInfo.map(g=>({...g,px:g.x+.5,py:g.y+.5,dir:'left',homeX:g.x+.5,homeY:g.y+.5}));power=0;over=false;updateHud();draw();last=0;if(playing)raf=requestAnimationFrame(loop)}
+function resetLevel(){if(raf)cancelAnimationFrame(raf);map=rows.map(r=>r.padEnd(W,'#').slice(0,W));pellets=map.map(r=>[...r].map(c=>c==='.'?1:0));player={x:1.5,y:1,dir:'left',want:'left'};ghosts=ghostInfo.map(g=>({...g,px:g.x+.5,py:g.y+.5,dir:'left',homeX:g.x+.5,homeY:g.y+.5}));power=0;over=false;playing=true;updateHud();draw();last=0;raf=requestAnimationFrame(loop)}
 function updateHud(){ $('level').textContent=level;$('score').textContent=score;$('lives').textContent=lives;$('dots').textContent=pellets?pellets.flat().reduce((a,b)=>a+b,0):0 }
 function atCenter(v){return Math.abs(v-(Math.floor(v)+.5))<.055}
 function move(entity,speed,dt,isPlayer=false){if(isPlayer&&atCenter(entity.x)&&atCenter(entity.y)){entity.x=Math.floor(entity.x)+.5;entity.y=Math.floor(entity.y)+.5;const desired=dirs[entity.want];if(desired&&!wall(Math.floor(entity.x)+desired.x,Math.floor(entity.y)+desired.y))entity.dir=entity.want}
-const d=dirs[entity.dir];if(!d)return;let tx=entity.x+d.x*speed*dt,ty=entity.y+d.y*speed*dt;
-if(ty>7.5&&ty<7.5+speed*dt&&((tx<0)||(tx>=W))){} // tunnel crossing is handled below
-if(Math.floor(entity.y)===7&&d.x!==0){if(tx<-.5)tx=W-.5;if(tx>W-.5)tx=-.5}
-const nextX=tx+d.x*.34,nextY=ty+d.y*.34;
-if(wall(Math.floor(nextX),Math.floor(nextY))){if(isPlayer){entity.x=Math.floor(entity.x)+.5;entity.y=Math.floor(entity.y)+.5}return}
-entity.x=tx;entity.y=ty;
-}
+const d=dirs[entity.dir];if(!d)return;let tx=entity.x+d.x*speed*dt,ty=entity.y+d.y*speed*dt;if(Math.floor(entity.y)===7&&d.x!==0){if(tx<-.5)tx=W-.5;if(tx>W-.5)tx=-.5}const nextX=tx+d.x*.34,nextY=ty+d.y*.34;if(wall(Math.floor(nextX),Math.floor(nextY))){if(isPlayer){entity.x=Math.floor(entity.x)+.5;entity.y=Math.floor(entity.y)+.5}return}entity.x=tx;entity.y=ty}
 function chooseGhost(g){if(!atCenter(g.px)||!atCenter(g.py))return;g.px=Math.floor(g.px)+.5;g.py=Math.floor(g.py)+.5;let options=Object.keys(dirs).filter(k=>!wall(Math.floor(g.px)+dirs[k].x,Math.floor(g.py)+dirs[k].y));if(options.length>1)options=options.filter(k=>k!==reverse[g.dir]);if(!options.length)return;if(power>0){g.dir=options[Math.floor(Math.random()*options.length)];return}const px=Math.floor(player.x),py=Math.floor(player.y);options.sort((a,b)=>Math.hypot(g.px+dirs[a].x-px,g.py+dirs[a].y-py)-Math.hypot(g.px+dirs[b].x-px,g.py+dirs[b].y-py));g.dir=options[0]}
 function collide(){const px=Math.floor(player.x),py=Math.floor(player.y);if(px>=0&&px<W&&py>=0&&py<H&&atCenter(player.x)&&atCenter(player.y)&&pellets[py][px]){pellets[py][px]=0;score+=10}
 for(const g of ghosts){if(Math.hypot(player.x-g.px,player.y-g.py)<.62){if(power>0){score+=200;g.px=g.homeX;g.py=g.homeY;g.dir='left';power=Math.max(power,1)}else{lives--;if(lives<=0){end('Game over — press New game to play again.');return}player={x:1.5,y:1,dir:'left',want:'left'};ghosts.forEach(v=>{v.px=v.homeX;v.py=v.homeY;v.dir='left'});$('status').textContent='Ouch! Watch out for the ghosts.';break}}}
-if(pellets.flat().every(n=>!n)){level++;$('status').textContent='Maze cleared! Here comes the next level.';resetLevel() }updateHud()}
+if(pellets.flat().every(n=>!n)){level++;$('status').textContent='Maze cleared! Here comes the next level.';resetLevel()}updateHud()}
 function end(message){playing=false;over=true;$('status').textContent=message;if(raf)cancelAnimationFrame(raf)}
-function update(dt){if(!playing||over)return;move(player,4.2,dt,true);power=Math.max(0,power-dt);for(const g of ghosts){chooseGhost(g);move(g, power>0?2.1:2.65,dt);if(Math.floor(g.py)===7&&g.px<0)g.px=W-.5;if(Math.floor(g.py)===7&&g.px>=W)g.px=-.5}collide()}
+function update(dt){if(!playing||over)return;move(player,4.2,dt,true);power=Math.max(0,power-dt);for(const g of ghosts){chooseGhost(g);move(g,power>0?2.1:2.65,dt);if(Math.floor(g.py)===7&&g.px<0)g.px=W-.5;if(Math.floor(g.py)===7&&g.px>=W)g.px=-.5}collide()}
 function drawPac(){const x=player.x*T,y=player.y*T,angle=Math.sin(performance.now()/90)*.22;ctx.fillStyle='#ffdf25';ctx.beginPath();ctx.moveTo(x,y);let rot={right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[player.dir]||0;ctx.arc(x,y,9,rot+angle,rot+Math.PI*2-angle);ctx.closePath();ctx.fill()}
 function draw(){ctx.fillStyle='#030613';ctx.fillRect(0,0,canvas.width,canvas.height);for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(map[y][x]==='#'){ctx.fillStyle='#1937a5';ctx.fillRect(x*T,y*T,T,T);ctx.strokeStyle='#294ce5';ctx.strokeRect(x*T+2,y*T+2,T-4,T-4)}else if(pellets[y][x]){ctx.fillStyle='#ffe9ad';ctx.beginPath();ctx.arc(x*T+12,y*T+12,2.4,0,Math.PI*2);ctx.fill()}}
-for(const g of ghosts){ctx.fillStyle=power>0?'#377cff':g.color;ctx.beginPath();ctx.arc(g.px*T,g.py*T-1,9,Math.PI,0);ctx.lineTo(g.px*T+9,g.py*T+9);ctx.lineTo(g.px*T,g.py*T+6);ctx.lineTo(g.px*T-9,g.py*T+9);ctx.closePath();ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(g.px*T-3,g.py*T-2,2.4,0,7);ctx.arc(g.px*T+3,g.py*T-2,2.4,0,7);ctx.fill()}
-drawPac()}
+for(const g of ghosts){ctx.fillStyle=g.color;ctx.beginPath();ctx.arc(g.px*T,g.py*T-1,9,Math.PI,0);ctx.lineTo(g.px*T+9,g.py*T+9);ctx.lineTo(g.px*T,g.py*T+6);ctx.lineTo(g.px*T-9,g.py*T+9);ctx.closePath();ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(g.px*T-3,g.py*T-2,2.4,0,7);ctx.arc(g.px*T+3,g.py*T-2,2.4,0,7);ctx.fill()}drawPac()}
 function loop(t){if(!last)last=t;const dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw();if(playing&&!over)raf=requestAnimationFrame(loop)}
-function start(newGame=false){if(newGame){score=0;lives=3;level=1}playing=true;over=false;$('status').textContent='Good luck!';resetLevel()}
+function start(newGame=false){if(newGame){score=0;lives=3;level=1}over=false;playing=true;$('status').textContent='Good luck!';resetLevel()}
 function setDirection(k){if(dirs[k]&&playing)player.want=k}
 document.addEventListener('keydown',e=>{const k={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'}[e.key.toLowerCase()];if(k){e.preventDefault();setDirection(k)}});
 canvas.addEventListener('pointerdown',e=>{swipe={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.max(Math.abs(dx),Math.abs(dy))>12)setDirection(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));swipe=null});
-$('restart').addEventListener('click',()=>start(false));$('new-game').addEventListener('click',()=>start(true));resetLevel();
+$('restart').addEventListener('click',()=>resetLevel());$('new-game').addEventListener('click',()=>start(true));resetLevel();
 })();
 </script></body></html>
